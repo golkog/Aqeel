@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الأدمن</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div class="card">
@@ -43,7 +43,7 @@
   </div>
 </div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script>
 const msg=document.getElementById('msg');
 function show(text,ok){
@@ -59,7 +59,7 @@ document.querySelectorAll('#times button').forEach(b=>{
 });
 
 let currentData=null, currentTimer=null;
-document.getElementById('make').onclick=()=>{
+document.getElementById('make').onclick=async()=>{
   const data=parseAuthLink(document.getElementById('link').value);
   if(!data){ show('⚠️ الرابط مو صحيح، تأكد منه',false); return; }
   // رقم خاص لهذا الرابط حتى يكدر زر الإيقاف يوقفه، ووقت الانتهاء
@@ -71,8 +71,9 @@ document.getElementById('make').onclick=()=>{
   localStorage.setItem('authData',JSON.stringify(data));
   localStorage.setItem('lastLinkId',data.id);
   const url=new URL('customer.html',location.href);
-  url.search='?v=4';
-  url.hash='d='+encodeData(data);
+  // جزء عشوائي بالرابط نفسه + تشفير كامل، فكل رابط يختلف عن القبله
+  url.search='?v=5&r='+Math.random().toString(16).slice(2,10);
+  url.hash='x='+await encryptData(data);
   document.getElementById('customerLink').value=url.href;
   document.getElementById('openCustomer').href=url.href;
   document.getElementById('result').style.display='block';

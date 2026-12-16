@@ -90,6 +90,48 @@ function decodeData(str){
   return JSON.parse(decodeURIComponent(escape(atob(str))));
 }
 
+// تشفير الرابط: كل مرة مفتاح وIV عشوائي جديد، فالرابط يتغيّر بالكامل
+// حتى لو نفس الكود، والكود ما يبين داخل الرابط.
+function bytesToB64url(bytes){
+  let bin='';
+  bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function b64urlToBytes(str){
+  str=str.replace(/-/g,'+').replace(/_/g,'/');
+  while(str.length%4) str+='=';
+  const bin=atob(str);
+  const out=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+  return out;
+}
+async function encryptData(data){
+  // حشوة عشوائية حتى حجم الرابط هم يتغيّر كل مرة
+  const payload={...data,
+    n:Math.random().toString(16).slice(2),
+    pad:'x'.repeat(Math.floor(Math.random()*24))};
+  const key=await crypto.subtle.generateKey(
+    {name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const cipher=new Uint8Array(await crypto.subtle.encrypt(
+    {name:'AES-GCM',iv},key,
+    new TextEncoder().encode(JSON.stringify(payload))));
+  const rawKey=new Uint8Array(await crypto.subtle.exportKey('raw',key));
+  const out=new Uint8Array(1+12+32+cipher.length);
+  out[0]=1; out.set(iv,1); out.set(rawKey,13); out.set(cipher,45);
+  return bytesToB64url(out);
+}
+async function decryptData(str){
+  const bytes=b64urlToBytes(str);
+  if(bytes[0]!==1) throw new Error('bad version');
+  const iv=bytes.slice(1,13);
+  const key=await crypto.subtle.importKey('raw',bytes.slice(13,45),
+    {name:'AES-GCM'},false,['decrypt']);
+  const plain=await crypto.subtle.decrypt(
+    {name:'AES-GCM',iv},key,bytes.slice(45));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
 function fmtRemain(ms){
   const s=Math.max(0,Math.ceil(ms/1000));
   return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');

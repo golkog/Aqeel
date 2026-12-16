@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الزبون</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div class="card">
@@ -15,15 +15,23 @@
   <div class="status" id="status"></div>
 </div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script>
+(async()=>{
 let data=null;
-// أولاً: من رابط الزبون نفسه (بعد #)
+// أولاً: الرابط المشفّر الجديد (بعد #x=)
 try{
-  const m=location.hash.match(/d=([A-Za-z0-9\-_]+)/);
-  if(m) data=decodeData(m[1]);
+  const m=location.hash.match(/x=([A-Za-z0-9\-_]+)/);
+  if(m) data=await decryptData(m[1]);
 }catch(e){}
-// ثانياً: من نفس الجهاز إذا الأدمن حفظه هنا
+// ثانياً: الروابط القديمة (#d=)
+if(!data){
+  try{
+    const m=location.hash.match(/d=([A-Za-z0-9\-_]+)/);
+    if(m) data=decodeData(m[1]);
+  }catch(e){}
+}
+// ثالثاً: من نفس الجهاز إذا الأدمن حفظه هنا
 if(!data){
   try{ data=JSON.parse(localStorage.getItem('authData')||'null'); }catch(e){}
 }
@@ -32,6 +40,7 @@ if(data && data.s){
     document.getElementById('fill'),document.getElementById('secs'),
     document.getElementById('status'),document.getElementById('remain'));
 }
+})();
 document.getElementById('code').onclick=async(e)=>{
   const t=e.target.textContent.trim();
   if(/^\d+$/.test(t)){ try{ await navigator.clipboard.writeText(t); }catch(err){} }
