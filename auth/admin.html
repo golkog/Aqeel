@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الأدمن</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="card">
+  <h1>الأدمن</h1>
+  <p class="sub">حط رابط المصادقة، وراح يتولّد رابط الزبون.
+  الزبون يفتح رابطه وتظهر عنده فقط الأرقام الـ 6.</p>
+
+  <div class="msg" id="msg"></div>
+
+  <label>رابط المصادقة</label>
+  <textarea id="link" placeholder="otpauth://totp/...?secret=XXXX"></textarea>
+  <button id="make">🔗 توليد رابط الزبون</button>
+
+  <div id="result" style="display:none">
+    <label>الرقم الحالي</label>
+    <div class="code" id="code">------</div>
+    <div class="bar"><div id="fill" style="width:100%"></div></div>
+    <div class="secs">يتجدد بعد <span id="secs">30</span> ثانية</div>
+
+    <label>رابط الزبون — انسخه ودزّه للزبون</label>
+    <textarea id="customerLink" readonly style="min-height:70px"></textarea>
+    <button id="copy">📋 نسخ رابط الزبون</button>
+    <a class="btn ghost" id="openCustomer" target="_blank">👀 فتح صفحة الزبون</a>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+const msg=document.getElementById('msg');
+function show(text,ok){
+  msg.textContent=text; msg.className='msg '+(ok?'ok':'err'); msg.style.display='block';
+}
+let timerStarted=false;
+document.getElementById('make').onclick=()=>{
+  const data=parseAuthLink(document.getElementById('link').value);
+  if(!data){ show('⚠️ الرابط مو صحيح، تأكد منه',false); return; }
+  // حفظ على نفس الجهاز أيضاً
+  localStorage.setItem('authData',JSON.stringify(data));
+  const url=new URL('customer.html',location.href);
+  url.hash='d='+encodeData(data);
+  document.getElementById('customerLink').value=url.href;
+  document.getElementById('openCustomer').href=url.href;
+  document.getElementById('result').style.display='block';
+  show('✅ جاهز، انسخ رابط الزبون ودزّه إله',true);
+  if(!timerStarted){
+    timerStarted=true;
+    startCodeTimer(data,document.getElementById('code'),
+      document.getElementById('fill'),document.getElementById('secs'));
+  }else{
+    // إعادة تحميل بسيطة حتى يشتغل المؤقّت على البيانات الجديدة
+    location.reload();
+  }
+};
+document.getElementById('copy').onclick=async()=>{
+  const t=document.getElementById('customerLink');
+  try{ await navigator.clipboard.writeText(t.value); show('📋 اننسخ الرابط',true); }
+  catch(e){ t.select(); document.execCommand('copy'); show('📋 اننسخ الرابط',true); }
+};
+// إذا أكو بيانات محفوظة على هذا الجهاز، اعرضها
+try{
+  const saved=JSON.parse(localStorage.getItem('authData')||'null');
+  if(saved && saved.s){
+    document.getElementById('link').value='otpauth://totp/'+
+      encodeURIComponent(saved.label||'account')+'?secret='+saved.s;
+  }
+}catch(e){}
+</script>
+</body>
+</html>
