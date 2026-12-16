@@ -132,6 +132,70 @@ async function decryptData(str){
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
+// رابط قصير عادي الشكل: بيانات مضغوطة ومشفّرة، بدون أي كلمة تدل على المصادقة
+function base32Encode(bytes){
+  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits=0,value=0,out='';
+  for(const b of bytes){
+    value=(value<<8)|b; bits+=8;
+    while(bits>=5){ out+=alphabet[(value>>>(bits-5))&31]; bits-=5; }
+  }
+  if(bits>0) out+=alphabet[(value<<(5-bits))&31];
+  return out;
+}
+async function compactKeyIv(seed){
+  const material=new Uint8Array(seed.length+12);
+  material.set(seed); material.set(new TextEncoder().encode('auth-link-v2'),seed.length);
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',material));
+  const key=await crypto.subtle.importKey('raw',digest.slice(0,16),
+    {name:'AES-GCM'},false,['encrypt','decrypt']);
+  return {key,iv:digest.slice(16,28)};
+}
+async function encryptCompact(data){
+  const enc=new TextEncoder();
+  const secretBytes=base32Decode(cleanCode(data.s)||data.s);
+  const em=data.em?enc.encode(data.em):new Uint8Array(0);
+  const pw=data.pw?enc.encode(data.pw):new Uint8Array(0);
+  const idHex=(data.id||'00000000').padEnd(8,'0').slice(0,8);
+  const plain=new Uint8Array(1+4+4+1+secretBytes.length+
+    (em.length?1+em.length:0)+(pw.length?1+pw.length:0));
+  let o=0;
+  plain[o++]=(em.length?1:0)|(pw.length?2:0)|(data.e?4:0);
+  const expSec=data.e?Math.floor(data.e/1000):0;
+  plain[o++]=(expSec>>>24)&255; plain[o++]=(expSec>>>16)&255;
+  plain[o++]=(expSec>>>8)&255; plain[o++]=expSec&255;
+  for(let i=0;i<4;i++) plain[o++]=parseInt(idHex.slice(i*2,i*2+2),16);
+  plain[o++]=secretBytes.length; plain.set(secretBytes,o); o+=secretBytes.length;
+  if(em.length){ plain[o++]=em.length; plain.set(em,o); o+=em.length; }
+  if(pw.length){ plain[o++]=pw.length; plain.set(pw,o); o+=pw.length; }
+  const seed=crypto.getRandomValues(new Uint8Array(8));
+  const {key,iv}=await compactKeyIv(seed);
+  const cipher=new Uint8Array(await crypto.subtle.encrypt(
+    {name:'AES-GCM',iv,tagLength:64},key,plain));
+  const out=new Uint8Array(1+8+cipher.length);
+  out[0]=2; out.set(seed,1); out.set(cipher,9);
+  return bytesToB64url(out);
+}
+async function decryptCompact(str){
+  const bytes=b64urlToBytes(str);
+  if(bytes[0]!==2) throw new Error('bad version');
+  const {key,iv}=await compactKeyIv(bytes.slice(1,9));
+  const plain=new Uint8Array(await crypto.subtle.decrypt(
+    {name:'AES-GCM',iv,tagLength:64},key,bytes.slice(9)));
+  let o=0;
+  const flags=plain[o++];
+  const expSec=((plain[o]<<24)|(plain[o+1]<<16)|(plain[o+2]<<8)|plain[o+3])>>>0; o+=4;
+  let id=''; for(let i=0;i<4;i++) id+=plain[o++].toString(16).padStart(2,'0');
+  const sLen=plain[o++];
+  const secret=base32Encode(plain.slice(o,o+sLen)); o+=sLen;
+  const dec=new TextDecoder();
+  const data={s:secret,d:6,p:30,id};
+  if(flags&4) data.e=expSec*1000;
+  if(flags&1){ const l=plain[o++]; data.em=dec.decode(plain.slice(o,o+l)); o+=l; }
+  if(flags&2){ const l=plain[o++]; data.pw=dec.decode(plain.slice(o,o+l)); o+=l; }
+  return data;
+}
+
 function fmtRemain(ms){
   const s=Math.max(0,Math.ceil(ms/1000));
   return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
@@ -147,13 +211,15 @@ async function sendStop(id){
 async function isStopped(id){
   if(!id) return false;
   // 1) قائمة الإيقاف بالموقع نفسه
-  try{
-    const r=await fetch('revoked.json?t='+Date.now(),{cache:'no-store'});
-    if(r.ok){
-      const j=await r.json();
-      if((j.revoked||[]).includes(id)) return true;
-    }
-  }catch(e){}
+  for(const path of ['revoked.json','auth/revoked.json']){
+    try{
+      const r=await fetch(path+'?t='+Date.now(),{cache:'no-store'});
+      if(r.ok){
+        const j=await r.json();
+        if((j.revoked||[]).includes(id)) return true;
+      }
+    }catch(e){}
+  }
   // 2) إشارة الإيقاف المباشر
   try{
     const r=await fetch('https://ntfy.sh/'+stopTopic(id)+'/json?poll=1&since=all',

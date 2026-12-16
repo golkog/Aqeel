@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الزبون</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div class="card">
@@ -17,15 +17,22 @@
   <div class="status" id="status"></div>
 </div>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 <script>
 (async()=>{
 let data=null;
-// أولاً: الرابط المشفّر الجديد (بعد #x=)
+// أولاً: الرابط القصير الجديد (بعد # مباشرة)
 try{
-  const m=location.hash.match(/x=([A-Za-z0-9\-_]+)/);
-  if(m) data=await decryptData(m[1]);
+  const m=location.hash.match(/^#([A-Za-z0-9\-_]+)$/);
+  if(m) data=await decryptCompact(m[1]);
 }catch(e){}
+// ثانياً: الرابط المشفّر السابق (بعد #x=)
+if(!data){
+  try{
+    const m=location.hash.match(/x=([A-Za-z0-9\-_]+)/);
+    if(m) data=await decryptData(m[1]);
+  }catch(e){}
+}
 // ثانياً: الروابط القديمة (#d=)
 if(!data){
   try{

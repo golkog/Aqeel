@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الزبون</title>
+<link rel="stylesheet" href="auth/style.css?v=9">
+</head>
+<body>
+<div class="card">
+  <div id="cred" style="display:none"></div>
+  <div class="code" id="code" title="اضغط للنسخ">------</div>
+  <button class="copyBtn" id="copyCode">📋 نسخ الرقم</button>
+  <div class="bar"><div id="fill" style="width:100%"></div></div>
+  <div class="secs">يتجدد بعد <span id="secs">30</span> ثانية</div>
+  <div class="remain" id="remain"></div>
+  <div class="status" id="status"></div>
+</div>
+
+<script src="auth/app.js?v=9"></script>
+<script>
+(async()=>{
+let data=null;
+// أولاً: الرابط القصير الجديد (بعد # مباشرة)
+try{
+  const m=location.hash.match(/^#([A-Za-z0-9\-_]+)$/);
+  if(m) data=await decryptCompact(m[1]);
+}catch(e){}
+// ثانياً: الرابط المشفّر السابق (بعد #x=)
+if(!data){
+  try{
+    const m=location.hash.match(/x=([A-Za-z0-9\-_]+)/);
+    if(m) data=await decryptData(m[1]);
+  }catch(e){}
+}
+// ثانياً: الروابط القديمة (#d=)
+if(!data){
+  try{
+    const m=location.hash.match(/d=([A-Za-z0-9\-_]+)/);
+    if(m) data=decodeData(m[1]);
+  }catch(e){}
+}
+// ما نستخدم أي بيانات محفوظة على الجهاز، الرابط وحده هو اللي يشغّل الصفحة
+try{ localStorage.removeItem('authData'); }catch(e){}
+if(data && data.s){
+  // الإيميل وكلمة المرور إذا الأدمن ضافهن — اضغط أي واحد لنسخه
+  const cred=document.getElementById('cred');
+  const copyWithFeedback=async(value,btn,label)=>{
+    try{ await navigator.clipboard.writeText(value); }catch(e){}
+    btn.textContent='✅ اننسخ';
+    setTimeout(()=>btn.textContent=label,1500);
+  };
+  const addCred=(label,value,btnLabel)=>{
+    if(!value) return;
+    const box=document.createElement('div');
+    box.className='cred';
+    const k=document.createElement('span'); k.className='k'; k.textContent=label;
+    const v=document.createElement('span'); v.className='v'; v.textContent=value;
+    const btn=document.createElement('button');
+    btn.className='copyBtn'; btn.textContent=btnLabel;
+    btn.onclick=(e)=>{ e.stopPropagation(); copyWithFeedback(value,btn,btnLabel); };
+    box.append(k,v,document.createElement('br'),btn);
+    box.onclick=()=>copyWithFeedback(value,btn,btnLabel);
+    cred.appendChild(box);
+    cred.style.display='block';
+  };
+  addCred('📧 الإيميل',data.em,'📋 نسخ الإيميل');
+  addCred('🔑 كلمة المرور',data.pw,'📋 نسخ كلمة المرور');
+  startCodeTimer(data,document.getElementById('code'),
+    document.getElementById('fill'),document.getElementById('secs'),
+    document.getElementById('status'),document.getElementById('remain'),cred);
+}
+})();
+const copyCodeBtn=document.getElementById('copyCode');
+async function copyCode(){
+  const t=document.getElementById('code').textContent.trim();
+  if(!/^\d+$/.test(t)) return;
+  try{ await navigator.clipboard.writeText(t); }catch(err){}
+  copyCodeBtn.textContent='✅ اننسخ الرقم';
+  setTimeout(()=>copyCodeBtn.textContent='📋 نسخ الرقم',1500);
+}
+copyCodeBtn.onclick=copyCode;
+document.getElementById('code').onclick=copyCode;
+</script>
+</body>
+</html>

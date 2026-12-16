@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الأدمن</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div class="card">
@@ -50,7 +50,7 @@
   </div>
 </div>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 <script>
 const msg=document.getElementById('msg');
 function show(text,ok){
@@ -70,8 +70,7 @@ document.getElementById('make').onclick=async()=>{
   const data=parseAuthLink(document.getElementById('link').value);
   if(!data){ show('⚠️ الرابط مو صحيح، تأكد منه',false); return; }
   // رقم خاص لهذا الرابط حتى يكدر زر الإيقاف يوقفه، ووقت الانتهاء
-  data.id=Math.random().toString(16).slice(2,10)+
-          Math.random().toString(16).slice(2,10);
+  data.id=Math.random().toString(16).slice(2,10).padEnd(8,'0');
   if(selectedMin>0) data.e=Date.now()+selectedMin*60*1000;
   // الإيميل وكلمة المرور بنفس الرابط المشفّر إذا حطّهن الأدمن
   const em=document.getElementById('email').value.trim();
@@ -82,10 +81,9 @@ document.getElementById('make').onclick=async()=>{
   // ما نحفظ الكود ولا الإيميل ولا كلمة المرور على الجهاز، حتى يبقى الرابط عام وآمن
   localStorage.removeItem('authData');
   localStorage.setItem('lastLinkId',data.id);
-  const url=new URL('customer.html',location.href);
-  // جزء عشوائي بالرابط نفسه + تشفير كامل، فكل رابط يختلف عن القبله
-  url.search='?v=8&r='+Math.random().toString(16).slice(2,10);
-  url.hash='x='+await encryptData(data);
+  // رابط قصير عادي الشكل، مشفّر ويتغيّر كل مرة
+  const url=new URL('../c.html',location.href);
+  url.hash=await encryptCompact(data);
   document.getElementById('customerLink').value=url.href;
   document.getElementById('openCustomer').href=url.href;
   document.getElementById('result').style.display='block';
