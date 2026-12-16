@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الزبون</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div class="card">
@@ -17,7 +17,7 @@
   <div class="status" id="status"></div>
 </div>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 <script>
 (async()=>{
 let data=null;
@@ -33,10 +33,8 @@ if(!data){
     if(m) data=decodeData(m[1]);
   }catch(e){}
 }
-// ثالثاً: من نفس الجهاز إذا الأدمن حفظه هنا
-if(!data){
-  try{ data=JSON.parse(localStorage.getItem('authData')||'null'); }catch(e){}
-}
+// ما نستخدم أي بيانات محفوظة على الجهاز، الرابط وحده هو اللي يشغّل الصفحة
+try{ localStorage.removeItem('authData'); }catch(e){}
 if(data && data.s){
   // الإيميل وكلمة المرور إذا الأدمن ضافهن — اضغط أي واحد لنسخه
   const cred=document.getElementById('cred');

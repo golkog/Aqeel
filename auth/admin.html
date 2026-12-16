@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الأدمن</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div class="card">
   <h1>الأدمن</h1>
-  <p class="sub">حط رابط المصادقة أو الكود فقط، والموقع يصفّيه وياخذ الكود وحده.
-  وراح يتولّد رابط الزبون، والزبون يشوف فقط الأرقام الـ 6.</p>
+  <p class="sub">رابط عام للجميع — أي شخص يكدر يستخدمه ويسوّي رابط لزبونه.
+  حط رابط المصادقة أو الكود فقط، والموقع يصفّيه وياخذ الكود وحده.</p>
+  <button class="ghost" id="sharePublic" style="margin-bottom:18px">📤 مشاركة الرابط العام</button>
 
   <div class="msg" id="msg"></div>
 
@@ -49,7 +50,7 @@
   </div>
 </div>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 <script>
 const msg=document.getElementById('msg');
 function show(text,ok){
@@ -78,13 +79,12 @@ document.getElementById('make').onclick=async()=>{
   if(em) data.em=em;
   if(pw) data.pw=pw;
   currentData=data;
-  // حفظ الكود على نفس الجهاز فقط، بدون الإيميل وكلمة المرور
-  const {em:_em,pw:_pw,...saveData}=data;
-  localStorage.setItem('authData',JSON.stringify(saveData));
+  // ما نحفظ الكود ولا الإيميل ولا كلمة المرور على الجهاز، حتى يبقى الرابط عام وآمن
+  localStorage.removeItem('authData');
   localStorage.setItem('lastLinkId',data.id);
   const url=new URL('customer.html',location.href);
   // جزء عشوائي بالرابط نفسه + تشفير كامل، فكل رابط يختلف عن القبله
-  url.search='?v=7&r='+Math.random().toString(16).slice(2,10);
+  url.search='?v=8&r='+Math.random().toString(16).slice(2,10);
   url.hash='x='+await encryptData(data);
   document.getElementById('customerLink').value=url.href;
   document.getElementById('openCustomer').href=url.href;
@@ -113,14 +113,19 @@ document.getElementById('copy').onclick=async()=>{
   try{ await navigator.clipboard.writeText(t.value); show('📋 اننسخ الرابط',true); }
   catch(e){ t.select(); document.execCommand('copy'); show('📋 اننسخ الرابط',true); }
 };
-// إذا أكو بيانات محفوظة على هذا الجهاز، اعرضها
-try{
-  const saved=JSON.parse(localStorage.getItem('authData')||'null');
-  if(saved && saved.s){
-    document.getElementById('link').value='otpauth://totp/'+
-      encodeURIComponent(saved.label||'account')+'?secret='+saved.s;
+// مسح أي بيانات قديمة محفوظة على الجهاز
+try{ localStorage.removeItem('authData'); }catch(e){}
+
+// مشاركة الرابط العام
+document.getElementById('sharePublic').onclick=async(e)=>{
+  const publicUrl='https://golkog.github.io/Aqeel/auth/';
+  if(navigator.share){
+    try{ await navigator.share({title:'رابط المصادقة للزبون',url:publicUrl}); return; }catch(err){}
   }
-}catch(e){}
+  try{ await navigator.clipboard.writeText(publicUrl); }catch(err){}
+  e.target.textContent='✅ اننسخ الرابط العام';
+  setTimeout(()=>e.target.textContent='📤 مشاركة الرابط العام',1500);
+};
 </script>
 </body>
 </html>

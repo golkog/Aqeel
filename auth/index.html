@@ -3,15 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>المصادقة</title>
-<link rel="stylesheet" href="style.css?v=7">
+<title>رابط المصادقة للزبون — عام للجميع</title>
+<meta name="description" content="سوّي رابط مشفّر لزبونك بيه الإيميل وكلمة المرور ورقم المصادقة، بوقت محدد وزر إيقاف مباشر.">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div class="card">
-  <h1>🔐 المصادقة</h1>
-  <p class="sub">اختر الصفحة</p>
-  <a class="btn" href="customer.html">الزبون</a>
-  <a class="btn ghost" href="admin.html">الأدمن</a>
+  <h1>🔐 رابط المصادقة للزبون</h1>
+  <p class="sub">رابط عام للجميع — أي شخص يكدر يستخدمه ويسوّي رابط لزبونه.
+  تحط رابط المصادقة أو الكود، وتكدر تضيف الإيميل وكلمة المرور،
+  وتختار الوقت 3 أو 5 أو 10 دقائق، ويتولّد رابط مشفّر يتغيّر كل مرة.</p>
+
+  <a class="btn" href="admin.html">🔗 إنشاء رابط للزبون</a>
+  <button class="ghost" id="share">📤 مشاركة هذا الموقع</button>
+  <button class="ghost" id="copyPublic">📋 نسخ الرابط العام</button>
+
+  <p class="sub" style="margin-top:22px">
+    الزبون يشوف الإيميل وكلمة المرور والرقم الـ 6 مع أزرار نسخ،
+    والرابط يوقف وحده من يخلص وقته، أو بضغطة زر الإيقاف المباشر.
+  </p>
 </div>
+
+<script>
+const publicUrl='https://golkog.github.io/Aqeel/auth/';
+document.getElementById('copyPublic').onclick=async(e)=>{
+  try{ await navigator.clipboard.writeText(publicUrl); }catch(err){}
+  e.target.textContent='✅ اننسخ الرابط العام';
+  setTimeout(()=>e.target.textContent='📋 نسخ الرابط العام',1500);
+};
+document.getElementById('share').onclick=async()=>{
+  if(navigator.share){
+    try{ await navigator.share({title:'رابط المصادقة للزبون',url:publicUrl}); }catch(e){}
+  }else{
+    try{ await navigator.clipboard.writeText(publicUrl); }catch(e){}
+    alert('اننسخ الرابط، الصقه وشاركه');
+  }
+};
+</script>
 </body>
 </html>
