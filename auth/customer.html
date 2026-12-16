@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الزبون</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div class="card">
@@ -17,7 +17,7 @@
   <div class="status" id="status"></div>
 </div>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 <script>
 (async()=>{
 let data=null;
@@ -42,7 +42,14 @@ if(!data){
 }
 // ما نستخدم أي بيانات محفوظة على الجهاز، الرابط وحده هو اللي يشغّل الصفحة
 try{ localStorage.removeItem('authData'); }catch(e){}
-if(data && data.s){
+if(data && (data.s || data.em || data.pw)){
+  // رابط الإيميل وكلمة المرور وحده: نخفي الرقم
+  if(!data.s){
+    document.getElementById('code').style.display='none';
+    document.getElementById('copyCode').style.display='none';
+    document.querySelector('.bar').style.display='none';
+    document.querySelector('.secs').style.display='none';
+  }
   // الإيميل وكلمة المرور إذا الأدمن ضافهن — اضغط أي واحد لنسخه
   const cred=document.getElementById('cred');
   const copyWithFeedback=async(value,btn,label)=>{

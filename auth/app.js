@@ -153,7 +153,7 @@ async function compactKeyIv(seed){
 }
 async function encryptCompact(data){
   const enc=new TextEncoder();
-  const secretBytes=base32Decode(cleanCode(data.s)||data.s);
+  const secretBytes=data.s?base32Decode(cleanCode(data.s)||data.s):new Uint8Array(0);
   const em=data.em?enc.encode(data.em):new Uint8Array(0);
   const pw=data.pw?enc.encode(data.pw):new Uint8Array(0);
   const idHex=(data.id||'00000000').padEnd(8,'0').slice(0,8);
@@ -240,7 +240,7 @@ async function isStopped(id){
 
 function startCodeTimer(data,codeEl,fillEl,secsEl,statusEl,remainEl,credEl){
   // حتى الروابط القديمة اللي بيها الرابط كامل بمكان الكود تشتغل
-  const secret=cleanCode(data.s)||data.s;
+  const secret=data.s?(cleanCode(data.s)||data.s):null;
   let stopped=false;
   function stopNow(text){
     stopped=true;
@@ -261,8 +261,10 @@ function startCodeTimer(data,codeEl,fillEl,secsEl,statusEl,remainEl,credEl){
       remainEl.textContent=data.e
         ? '⏳ ينتهي الرابط بعد '+fmtRemain(data.e-Date.now()) : '';
     }
-    try{ codeEl.textContent=await totpCode(secret,data.d||6,data.p||30); }
-    catch(e){ codeEl.textContent='------'; }
+    if(secret){
+      try{ codeEl.textContent=await totpCode(secret,data.d||6,data.p||30); }
+      catch(e){ codeEl.textContent='------'; }
+    }
     const period=data.p||30;
     const remaining=period-(Math.floor(Date.now()/1000)%period);
     if(secsEl) secsEl.textContent=remaining;

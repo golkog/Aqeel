@@ -4,27 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الأدمن</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div class="card">
   <h1>الأدمن</h1>
-  <p class="sub">رابط عام للجميع — أي شخص يكدر يستخدمه ويسوّي رابط لزبونه.
-  حط رابط المصادقة أو الكود فقط، والموقع يصفّيه وياخذ الكود وحده.</p>
+  <p class="sub">رابط عام للجميع — أي شخص يكدر يستخدمه ويسوّي روابط لزبونه.
+  المصادقة وحد، والإيميل وكلمة المرور وحد.</p>
   <button class="ghost" id="sharePublic" style="margin-bottom:18px">📤 مشاركة الرابط العام</button>
 
   <div class="msg" id="msg"></div>
 
-  <label>رابط المصادقة أو الكود</label>
-  <textarea id="link" placeholder="https://2fa.fb.tools/XXXX  أو الكود فقط"></textarea>
-
-  <label>الإيميل (اختياري)</label>
-  <input id="email" type="text" placeholder="example@mail.com" autocomplete="off">
-
-  <label>كلمة المرور (اختياري)</label>
-  <input id="password" type="text" placeholder="كلمة المرور" autocomplete="off">
-
-  <label>وقت رابط الزبون — يوقف وحده من يخلص</label>
+  <label>وقت الرابط — يوقف وحده من يخلص</label>
   <div class="chips" id="times">
     <button type="button" data-min="3">3 دقائق</button>
     <button type="button" data-min="5" class="sel">5 دقائق</button>
@@ -32,29 +23,51 @@
     <button type="button" data-min="0">بدون وقت</button>
   </div>
 
-  <button id="make">🔗 توليد رابط الزبون</button>
+  <label>🔐 رابط المصادقة أو الكود</label>
+  <textarea id="link" placeholder="https://2fa.fb.tools/XXXX  أو الكود فقط"></textarea>
+  <button id="makeAuth">🔐 توليد رابط المصادقة</button>
 
-  <div id="result" style="display:none">
+  <div id="authResult" style="display:none">
     <label>الرقم الحالي</label>
     <div class="code" id="code">------</div>
     <div class="bar"><div id="fill" style="width:100%"></div></div>
     <div class="secs">يتجدد بعد <span id="secs">30</span> ثانية</div>
-    <div class="remain" id="remain"></div>
-    <div class="status" id="status"></div>
+    <div class="remain" id="authRemain"></div>
+    <div class="status" id="authStatus"></div>
+    <label>رابط المصادقة للزبون</label>
+    <textarea id="authLink" readonly style="min-height:70px"></textarea>
+    <button id="copyAuth">📋 نسخ رابط المصادقة</button>
+    <a class="btn ghost" id="openAuth" target="_blank">👀 فتح رابط المصادقة</a>
+    <button class="stop" id="stopAuth">⛔ إيقاف رابط المصادقة</button>
+  </div>
 
-    <label>رابط الزبون — انسخه ودزّه للزبون</label>
-    <textarea id="customerLink" readonly style="min-height:70px"></textarea>
-    <button id="copy">📋 نسخ رابط الزبون</button>
-    <a class="btn ghost" id="openCustomer" target="_blank">👀 فتح صفحة الزبون</a>
-    <button class="stop" id="stopBtn">⛔ إيقاف مباشر</button>
+  <hr style="border:0;border-top:1px solid rgba(255,255,255,.15);margin:28px 0">
+
+  <label>📧 الإيميل</label>
+  <input id="email" type="text" placeholder="example@mail.com" autocomplete="off">
+
+  <label>🔑 كلمة المرور</label>
+  <input id="password" type="text" placeholder="كلمة المرور" autocomplete="off">
+
+  <button id="makeCred">📧 توليد رابط الإيميل وكلمة المرور</button>
+
+  <div id="credResult" style="display:none">
+    <div class="remain" id="credRemain"></div>
+    <div class="status" id="credStatus"></div>
+    <label>رابط الإيميل وكلمة المرور للزبون</label>
+    <textarea id="credLink" readonly style="min-height:70px"></textarea>
+    <button id="copyCred">📋 نسخ رابط الإيميل وكلمة المرور</button>
+    <a class="btn ghost" id="openCred" target="_blank">👀 فتح رابط الإيميل وكلمة المرور</a>
+    <button class="stop" id="stopCred">⛔ إيقاف رابط الإيميل وكلمة المرور</button>
   </div>
 </div>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 <script>
 const msg=document.getElementById('msg');
 function show(text,ok){
   msg.textContent=text; msg.className='msg '+(ok?'ok':'err'); msg.style.display='block';
+  msg.scrollIntoView({behavior:'smooth',block:'center'});
 }
 let selectedMin=5;
 document.querySelectorAll('#times button').forEach(b=>{
@@ -65,52 +78,76 @@ document.querySelectorAll('#times button').forEach(b=>{
   };
 });
 
-let currentData=null, currentTimer=null;
-document.getElementById('make').onclick=async()=>{
-  const data=parseAuthLink(document.getElementById('link').value);
-  if(!data){ show('⚠️ الرابط مو صحيح، تأكد منه',false); return; }
-  // رقم خاص لهذا الرابط حتى يكدر زر الإيقاف يوقفه، ووقت الانتهاء
+const links={auth:null,cred:null};
+
+async function makeLink(kind,data){
   data.id=Math.random().toString(16).slice(2,10).padEnd(8,'0');
   if(selectedMin>0) data.e=Date.now()+selectedMin*60*1000;
-  // الإيميل وكلمة المرور بنفس الرابط المشفّر إذا حطّهن الأدمن
-  const em=document.getElementById('email').value.trim();
-  const pw=document.getElementById('password').value;
-  if(em) data.em=em;
-  if(pw) data.pw=pw;
-  currentData=data;
-  // ما نحفظ الكود ولا الإيميل ولا كلمة المرور على الجهاز، حتى يبقى الرابط عام وآمن
-  localStorage.removeItem('authData');
-  localStorage.setItem('lastLinkId',data.id);
   // رابط قصير عادي الشكل، مشفّر ويتغيّر كل مرة
   const url=new URL('../c.html',location.href);
   url.hash=await encryptCompact(data);
-  document.getElementById('customerLink').value=url.href;
-  document.getElementById('openCustomer').href=url.href;
-  document.getElementById('result').style.display='block';
-  document.getElementById('status').style.display='none';
-  show('✅ جاهز، انسخ رابط الزبون ودزّه إله'+
-       (selectedMin>0?' — يوقف وحده بعد '+selectedMin+' دقائق':''),true);
-  currentTimer=startCodeTimer(data,document.getElementById('code'),
+  links[kind]={data,url:url.href};
+  return url.href;
+}
+
+document.getElementById('makeAuth').onclick=async()=>{
+  const data=parseAuthLink(document.getElementById('link').value);
+  if(!data){ show('⚠️ رابط المصادقة مو صحيح، تأكد منه',false); return; }
+  const href=await makeLink('auth',data);
+  document.getElementById('authLink').value=href;
+  document.getElementById('openAuth').href=href;
+  document.getElementById('authResult').style.display='block';
+  document.getElementById('authStatus').style.display='none';
+  links.auth.timer=startCodeTimer(data,document.getElementById('code'),
     document.getElementById('fill'),document.getElementById('secs'),
-    document.getElementById('status'),document.getElementById('remain'));
+    document.getElementById('authStatus'),document.getElementById('authRemain'));
+  show('✅ جاهز رابط المصادقة'+
+       (selectedMin>0?' — يوقف وحده بعد '+selectedMin+' دقائق':''),true);
 };
 
-document.getElementById('stopBtn').onclick=async()=>{
-  const id=(currentData&&currentData.id)||localStorage.getItem('lastLinkId');
-  if(!id){ show('⚠️ ماكو رابط مولّد حتى يوقف',false); return; }
+document.getElementById('makeCred').onclick=async()=>{
+  const em=document.getElementById('email').value.trim();
+  const pw=document.getElementById('password').value;
+  if(!em && !pw){ show('⚠️ حط الإيميل أو كلمة المرور أولاً',false); return; }
+  const data={d:6,p:30};
+  if(em) data.em=em;
+  if(pw) data.pw=pw;
+  const href=await makeLink('cred',data);
+  document.getElementById('credLink').value=href;
+  document.getElementById('openCred').href=href;
+  document.getElementById('credResult').style.display='block';
+  document.getElementById('credStatus').style.display='none';
+  // مؤقّت الوقت والإيقاف بدون رقم مصادقة
+  links.cred.timer=startCodeTimer(data,document.createElement('div'),
+    null,null,document.getElementById('credStatus'),
+    document.getElementById('credRemain'));
+  show('✅ جاهز رابط الإيميل وكلمة المرور'+
+       (selectedMin>0?' — يوقف وحده بعد '+selectedMin+' دقائق':''),true);
+};
+
+async function copyLink(textareaId,label){
+  const t=document.getElementById(textareaId);
+  try{ await navigator.clipboard.writeText(t.value); }
+  catch(e){ t.select(); document.execCommand('copy'); }
+  show('📋 اننسخ '+label,true);
+}
+document.getElementById('copyAuth').onclick=()=>copyLink('authLink','رابط المصادقة');
+document.getElementById('copyCred').onclick=()=>copyLink('credLink','رابط الإيميل وكلمة المرور');
+
+async function stopLink(kind,label){
+  const item=links[kind];
+  if(!item){ show('⚠️ ماكو '+label+' مولّد حتى يوقف',false); return; }
   try{
-    await sendStop(id);
-    if(currentTimer) currentTimer.stopNow('⛔ تم إيقاف هذا الرابط');
-    show('⛔ انوقّف الرابط، صفحة الزبون توقف خلال ثواني',true);
+    await sendStop(item.data.id);
+    if(item.timer) item.timer.stopNow('⛔ تم إيقاف '+label);
+    show('⛔ انوقّف '+label+'، صفحة الزبون توقف خلال ثواني',true);
   }catch(e){
     show('⚠️ ما وصلت إشارة الإيقاف، تأكد من النت وحاول مرة ثانية',false);
   }
-};
-document.getElementById('copy').onclick=async()=>{
-  const t=document.getElementById('customerLink');
-  try{ await navigator.clipboard.writeText(t.value); show('📋 اننسخ الرابط',true); }
-  catch(e){ t.select(); document.execCommand('copy'); show('📋 اننسخ الرابط',true); }
-};
+}
+document.getElementById('stopAuth').onclick=()=>stopLink('auth','رابط المصادقة');
+document.getElementById('stopCred').onclick=()=>stopLink('cred','رابط الإيميل وكلمة المرور');
+
 // مسح أي بيانات قديمة محفوظة على الجهاز
 try{ localStorage.removeItem('authData'); }catch(e){}
 
