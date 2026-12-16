@@ -183,6 +183,8 @@ function startCodeTimer(data,codeEl,fillEl,secsEl,statusEl,remainEl,credEl){
     if(secsEl) secsEl.textContent='0';
     if(remainEl) remainEl.textContent='';
     if(credEl) credEl.style.display='none';
+    const cc=document.getElementById('copyCode');
+    if(cc) cc.style.display='none';
     if(statusEl){ statusEl.textContent=text; statusEl.style.display='block'; }
   }
   async function tick(){

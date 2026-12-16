@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الزبون</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div class="card">
   <div id="cred" style="display:none"></div>
   <div class="code" id="code" title="اضغط للنسخ">------</div>
+  <button class="copyBtn" id="copyCode">📋 نسخ الرقم</button>
   <div class="bar"><div id="fill" style="width:100%"></div></div>
-  <div class="secs">يتجدد بعد <span id="secs">30</span> ثانية — اضغط الرقم لنسخه</div>
+  <div class="secs">يتجدد بعد <span id="secs">30</span> ثانية</div>
   <div class="remain" id="remain"></div>
   <div class="status" id="status"></div>
 </div>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 <script>
 (async()=>{
 let data=null;
@@ -39,28 +40,42 @@ if(!data){
 if(data && data.s){
   // الإيميل وكلمة المرور إذا الأدمن ضافهن — اضغط أي واحد لنسخه
   const cred=document.getElementById('cred');
-  const addCred=(label,value)=>{
+  const copyWithFeedback=async(value,btn,label)=>{
+    try{ await navigator.clipboard.writeText(value); }catch(e){}
+    btn.textContent='✅ اننسخ';
+    setTimeout(()=>btn.textContent=label,1500);
+  };
+  const addCred=(label,value,btnLabel)=>{
     if(!value) return;
     const box=document.createElement('div');
-    box.className='cred'; box.title='اضغط للنسخ';
+    box.className='cred';
     const k=document.createElement('span'); k.className='k'; k.textContent=label;
     const v=document.createElement('span'); v.className='v'; v.textContent=value;
-    box.append(k,v);
-    box.onclick=async()=>{ try{ await navigator.clipboard.writeText(value); }catch(e){} };
+    const btn=document.createElement('button');
+    btn.className='copyBtn'; btn.textContent=btnLabel;
+    btn.onclick=(e)=>{ e.stopPropagation(); copyWithFeedback(value,btn,btnLabel); };
+    box.append(k,v,document.createElement('br'),btn);
+    box.onclick=()=>copyWithFeedback(value,btn,btnLabel);
     cred.appendChild(box);
     cred.style.display='block';
   };
-  addCred('📧 الإيميل — اضغط للنسخ',data.em);
-  addCred('🔑 كلمة المرور — اضغط للنسخ',data.pw);
+  addCred('📧 الإيميل',data.em,'📋 نسخ الإيميل');
+  addCred('🔑 كلمة المرور',data.pw,'📋 نسخ كلمة المرور');
   startCodeTimer(data,document.getElementById('code'),
     document.getElementById('fill'),document.getElementById('secs'),
     document.getElementById('status'),document.getElementById('remain'),cred);
 }
 })();
-document.getElementById('code').onclick=async(e)=>{
-  const t=e.target.textContent.trim();
-  if(/^\d+$/.test(t)){ try{ await navigator.clipboard.writeText(t); }catch(err){} }
-};
+const copyCodeBtn=document.getElementById('copyCode');
+async function copyCode(){
+  const t=document.getElementById('code').textContent.trim();
+  if(!/^\d+$/.test(t)) return;
+  try{ await navigator.clipboard.writeText(t); }catch(err){}
+  copyCodeBtn.textContent='✅ اننسخ الرقم';
+  setTimeout(()=>copyCodeBtn.textContent='📋 نسخ الرقم',1500);
+}
+copyCodeBtn.onclick=copyCode;
+document.getElementById('code').onclick=copyCode;
 </script>
 </body>
 </html>
