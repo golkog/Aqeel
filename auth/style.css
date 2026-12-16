@@ -21,3 +21,11 @@ background:#2ee6a8;color:#06281c;font-size:16px;font-weight:700;margin-top:10px;
 .msg{padding:12px;border-radius:12px;margin:12px 0;font-size:14px;display:none}
 .ok{background:rgba(46,230,168,.18)} .err{background:rgba(255,90,90,.2)}
 label{display:block;text-align:right;font-size:14px;opacity:.85;margin-top:12px}
+.chips{display:flex;gap:8px;margin:8px 0}
+.chips button{flex:1;margin-top:0;padding:12px 4px;font-size:15px;
+background:rgba(255,255,255,.12);color:#fff}
+.chips button.sel{background:#2ee6a8;color:#06281c}
+button.stop{background:#ff5a5a;color:#fff}
+.status{display:none;padding:14px;border-radius:14px;margin:14px 0;font-size:17px;
+font-weight:700;background:rgba(255,90,90,.2)}
+.remain{font-size:15px;margin-top:10px;opacity:.9}

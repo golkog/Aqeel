@@ -90,10 +90,66 @@ function decodeData(str){
   return JSON.parse(decodeURIComponent(escape(atob(str))));
 }
 
-function startCodeTimer(data,codeEl,fillEl,secsEl){
+function fmtRemain(ms){
+  const s=Math.max(0,Math.ceil(ms/1000));
+  return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+
+// إشارة الإيقاف المباشر: الأدمن يدز إشارة، وصفحة الزبون تتحقق منها كل كم ثانية
+function stopTopic(id){ return 'auth-stop-'+id; }
+async function sendStop(id){
+  const r=await fetch('https://ntfy.sh/'+stopTopic(id),
+    {method:'POST',body:'stop'});
+  if(!r.ok) throw new Error('stop failed');
+}
+async function isStopped(id){
+  if(!id) return false;
+  // 1) قائمة الإيقاف بالموقع نفسه
+  try{
+    const r=await fetch('revoked.json?t='+Date.now(),{cache:'no-store'});
+    if(r.ok){
+      const j=await r.json();
+      if((j.revoked||[]).includes(id)) return true;
+    }
+  }catch(e){}
+  // 2) إشارة الإيقاف المباشر
+  try{
+    const r=await fetch('https://ntfy.sh/'+stopTopic(id)+'/json?poll=1&since=all',
+      {cache:'no-store'});
+    if(r.ok){
+      const text=await r.text();
+      for(const line of text.split('\n')){
+        if(!line.trim()) continue;
+        try{
+          const j=JSON.parse(line);
+          if(j.event==='message' && j.message==='stop') return true;
+        }catch(e){}
+      }
+    }
+  }catch(e){}
+  return false;
+}
+
+function startCodeTimer(data,codeEl,fillEl,secsEl,statusEl,remainEl){
   // حتى الروابط القديمة اللي بيها الرابط كامل بمكان الكود تشتغل
   const secret=cleanCode(data.s)||data.s;
+  let stopped=false;
+  function stopNow(text){
+    stopped=true;
+    codeEl.textContent='⛔';
+    if(fillEl) fillEl.style.width='0%';
+    if(secsEl) secsEl.textContent='0';
+    if(remainEl) remainEl.textContent='';
+    if(statusEl){ statusEl.textContent=text; statusEl.style.display='block'; }
+  }
   async function tick(){
+    if(stopped) return;
+    // انتهاء الوقت
+    if(data.e && Date.now()>=data.e){ stopNow('⏰ انتهى وقت هذا الرابط'); return; }
+    if(remainEl){
+      remainEl.textContent=data.e
+        ? '⏳ ينتهي الرابط بعد '+fmtRemain(data.e-Date.now()) : '';
+    }
     try{ codeEl.textContent=await totpCode(secret,data.d||6,data.p||30); }
     catch(e){ codeEl.textContent='------'; }
     const period=data.p||30;
@@ -102,4 +158,12 @@ function startCodeTimer(data,codeEl,fillEl,secsEl){
     if(fillEl) fillEl.style.width=(remaining/period*100)+'%';
   }
   tick(); setInterval(tick,1000);
+  // التحقق من زر الإيقاف
+  if(data.id){
+    const check=async()=>{
+      if(!stopped && await isStopped(data.id)) stopNow('⛔ تم إيقاف هذا الرابط');
+    };
+    check(); setInterval(check,5000);
+  }
+  return {stopNow};
 }

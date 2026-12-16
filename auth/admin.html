@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الأدمن</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div class="card">
@@ -16,6 +16,15 @@
 
   <label>رابط المصادقة أو الكود</label>
   <textarea id="link" placeholder="https://2fa.fb.tools/XXXX  أو الكود فقط"></textarea>
+
+  <label>وقت رابط الزبون — يوقف وحده من يخلص</label>
+  <div class="chips" id="times">
+    <button type="button" data-min="3">3 دقائق</button>
+    <button type="button" data-min="5" class="sel">5 دقائق</button>
+    <button type="button" data-min="10">10 دقائق</button>
+    <button type="button" data-min="0">بدون وقت</button>
+  </div>
+
   <button id="make">🔗 توليد رابط الزبون</button>
 
   <div id="result" style="display:none">
@@ -23,40 +32,67 @@
     <div class="code" id="code">------</div>
     <div class="bar"><div id="fill" style="width:100%"></div></div>
     <div class="secs">يتجدد بعد <span id="secs">30</span> ثانية</div>
+    <div class="remain" id="remain"></div>
+    <div class="status" id="status"></div>
 
     <label>رابط الزبون — انسخه ودزّه للزبون</label>
     <textarea id="customerLink" readonly style="min-height:70px"></textarea>
     <button id="copy">📋 نسخ رابط الزبون</button>
     <a class="btn ghost" id="openCustomer" target="_blank">👀 فتح صفحة الزبون</a>
+    <button class="stop" id="stopBtn">⛔ إيقاف مباشر</button>
   </div>
 </div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 <script>
 const msg=document.getElementById('msg');
 function show(text,ok){
   msg.textContent=text; msg.className='msg '+(ok?'ok':'err'); msg.style.display='block';
 }
-let timerStarted=false;
+let selectedMin=5;
+document.querySelectorAll('#times button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#times button').forEach(x=>x.classList.remove('sel'));
+    b.classList.add('sel');
+    selectedMin=parseInt(b.dataset.min,10);
+  };
+});
+
+let currentData=null, currentTimer=null;
 document.getElementById('make').onclick=()=>{
   const data=parseAuthLink(document.getElementById('link').value);
   if(!data){ show('⚠️ الرابط مو صحيح، تأكد منه',false); return; }
+  // رقم خاص لهذا الرابط حتى يكدر زر الإيقاف يوقفه، ووقت الانتهاء
+  data.id=Math.random().toString(16).slice(2,10)+
+          Math.random().toString(16).slice(2,10);
+  if(selectedMin>0) data.e=Date.now()+selectedMin*60*1000;
+  currentData=data;
   // حفظ على نفس الجهاز أيضاً
   localStorage.setItem('authData',JSON.stringify(data));
+  localStorage.setItem('lastLinkId',data.id);
   const url=new URL('customer.html',location.href);
-  url.search='?v=3';
+  url.search='?v=4';
   url.hash='d='+encodeData(data);
   document.getElementById('customerLink').value=url.href;
   document.getElementById('openCustomer').href=url.href;
   document.getElementById('result').style.display='block';
-  show('✅ جاهز، انسخ رابط الزبون ودزّه إله',true);
-  if(!timerStarted){
-    timerStarted=true;
-    startCodeTimer(data,document.getElementById('code'),
-      document.getElementById('fill'),document.getElementById('secs'));
-  }else{
-    // إعادة تحميل بسيطة حتى يشتغل المؤقّت على البيانات الجديدة
-    location.reload();
+  document.getElementById('status').style.display='none';
+  show('✅ جاهز، انسخ رابط الزبون ودزّه إله'+
+       (selectedMin>0?' — يوقف وحده بعد '+selectedMin+' دقائق':''),true);
+  currentTimer=startCodeTimer(data,document.getElementById('code'),
+    document.getElementById('fill'),document.getElementById('secs'),
+    document.getElementById('status'),document.getElementById('remain'));
+};
+
+document.getElementById('stopBtn').onclick=async()=>{
+  const id=(currentData&&currentData.id)||localStorage.getItem('lastLinkId');
+  if(!id){ show('⚠️ ماكو رابط مولّد حتى يوقف',false); return; }
+  try{
+    await sendStop(id);
+    if(currentTimer) currentTimer.stopNow('⛔ تم إيقاف هذا الرابط');
+    show('⛔ انوقّف الرابط، صفحة الزبون توقف خلال ثواني',true);
+  }catch(e){
+    show('⚠️ ما وصلت إشارة الإيقاف، تأكد من النت وحاول مرة ثانية',false);
   }
 };
 document.getElementById('copy').onclick=async()=>{
