@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الأدمن</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="card">
@@ -31,7 +31,7 @@
   </div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 <script>
 const msg=document.getElementById('msg');
 function show(text,ok){
@@ -44,6 +44,7 @@ document.getElementById('make').onclick=()=>{
   // حفظ على نفس الجهاز أيضاً
   localStorage.setItem('authData',JSON.stringify(data));
   const url=new URL('customer.html',location.href);
+  url.search='?v=3';
   url.hash='d='+encodeData(data);
   document.getElementById('customerLink').value=url.href;
   document.getElementById('openCustomer').href=url.href;

@@ -91,8 +91,10 @@ function decodeData(str){
 }
 
 function startCodeTimer(data,codeEl,fillEl,secsEl){
+  // حتى الروابط القديمة اللي بيها الرابط كامل بمكان الكود تشتغل
+  const secret=cleanCode(data.s)||data.s;
   async function tick(){
-    try{ codeEl.textContent=await totpCode(data.s,data.d||6,data.p||30); }
+    try{ codeEl.textContent=await totpCode(secret,data.d||6,data.p||30); }
     catch(e){ codeEl.textContent='------'; }
     const period=data.p||30;
     const remaining=period-(Math.floor(Date.now()/1000)%period);
