@@ -9,13 +9,13 @@
 <body>
 <div class="card">
   <h1>الأدمن</h1>
-  <p class="sub">حط رابط المصادقة، وراح يتولّد رابط الزبون.
-  الزبون يفتح رابطه وتظهر عنده فقط الأرقام الـ 6.</p>
+  <p class="sub">حط رابط المصادقة أو الكود فقط، والموقع يصفّيه وياخذ الكود وحده.
+  وراح يتولّد رابط الزبون، والزبون يشوف فقط الأرقام الـ 6.</p>
 
   <div class="msg" id="msg"></div>
 
-  <label>رابط المصادقة</label>
-  <textarea id="link" placeholder="otpauth://totp/...?secret=XXXX"></textarea>
+  <label>رابط المصادقة أو الكود</label>
+  <textarea id="link" placeholder="https://2fa.fb.tools/XXXX  أو الكود فقط"></textarea>
   <button id="make">🔗 توليد رابط الزبون</button>
 
   <div id="result" style="display:none">

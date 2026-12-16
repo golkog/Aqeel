@@ -6,8 +6,9 @@ border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:36px 30px;
 width:100%;max-width:480px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 h1{margin:0 0 8px;font-size:28px}
 p.sub{margin:0 0 24px;opacity:.75;font-size:14px;line-height:1.7}
-.code{font-size:64px;font-weight:800;letter-spacing:14px;direction:ltr;cursor:pointer;
-background:rgba(0,0,0,.25);border-radius:18px;padding:22px 10px 22px 24px;margin:10px 0}
+.code{font-size:clamp(38px,12vw,64px);font-weight:800;letter-spacing:.16em;direction:ltr;cursor:pointer;
+white-space:nowrap;text-align:center;
+background:rgba(0,0,0,.25);border-radius:18px;padding:22px 6px 22px 18px;margin:10px 0}
 .bar{height:6px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin:18px 0 6px}
 .bar>div{height:100%;background:#2ee6a8;border-radius:99px;transition:width 1s linear}
 .secs{font-size:13px;opacity:.75}
