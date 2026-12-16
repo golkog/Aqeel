@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الزبون</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div class="card">
+  <div id="cred" style="display:none"></div>
   <div class="code" id="code" title="اضغط للنسخ">------</div>
   <div class="bar"><div id="fill" style="width:100%"></div></div>
   <div class="secs">يتجدد بعد <span id="secs">30</span> ثانية — اضغط الرقم لنسخه</div>
@@ -15,7 +16,7 @@
   <div class="status" id="status"></div>
 </div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 <script>
 (async()=>{
 let data=null;
@@ -36,9 +37,24 @@ if(!data){
   try{ data=JSON.parse(localStorage.getItem('authData')||'null'); }catch(e){}
 }
 if(data && data.s){
+  // الإيميل وكلمة المرور إذا الأدمن ضافهن — اضغط أي واحد لنسخه
+  const cred=document.getElementById('cred');
+  const addCred=(label,value)=>{
+    if(!value) return;
+    const box=document.createElement('div');
+    box.className='cred'; box.title='اضغط للنسخ';
+    const k=document.createElement('span'); k.className='k'; k.textContent=label;
+    const v=document.createElement('span'); v.className='v'; v.textContent=value;
+    box.append(k,v);
+    box.onclick=async()=>{ try{ await navigator.clipboard.writeText(value); }catch(e){} };
+    cred.appendChild(box);
+    cred.style.display='block';
+  };
+  addCred('📧 الإيميل — اضغط للنسخ',data.em);
+  addCred('🔑 كلمة المرور — اضغط للنسخ',data.pw);
   startCodeTimer(data,document.getElementById('code'),
     document.getElementById('fill'),document.getElementById('secs'),
-    document.getElementById('status'),document.getElementById('remain'));
+    document.getElementById('status'),document.getElementById('remain'),cred);
 }
 })();
 document.getElementById('code').onclick=async(e)=>{

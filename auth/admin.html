@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الأدمن</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div class="card">
@@ -16,6 +16,12 @@
 
   <label>رابط المصادقة أو الكود</label>
   <textarea id="link" placeholder="https://2fa.fb.tools/XXXX  أو الكود فقط"></textarea>
+
+  <label>الإيميل (اختياري)</label>
+  <input id="email" type="text" placeholder="example@mail.com" autocomplete="off">
+
+  <label>كلمة المرور (اختياري)</label>
+  <input id="password" type="text" placeholder="كلمة المرور" autocomplete="off">
 
   <label>وقت رابط الزبون — يوقف وحده من يخلص</label>
   <div class="chips" id="times">
@@ -43,7 +49,7 @@
   </div>
 </div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 <script>
 const msg=document.getElementById('msg');
 function show(text,ok){
@@ -66,13 +72,19 @@ document.getElementById('make').onclick=async()=>{
   data.id=Math.random().toString(16).slice(2,10)+
           Math.random().toString(16).slice(2,10);
   if(selectedMin>0) data.e=Date.now()+selectedMin*60*1000;
+  // الإيميل وكلمة المرور بنفس الرابط المشفّر إذا حطّهن الأدمن
+  const em=document.getElementById('email').value.trim();
+  const pw=document.getElementById('password').value;
+  if(em) data.em=em;
+  if(pw) data.pw=pw;
   currentData=data;
-  // حفظ على نفس الجهاز أيضاً
-  localStorage.setItem('authData',JSON.stringify(data));
+  // حفظ الكود على نفس الجهاز فقط، بدون الإيميل وكلمة المرور
+  const {em:_em,pw:_pw,...saveData}=data;
+  localStorage.setItem('authData',JSON.stringify(saveData));
   localStorage.setItem('lastLinkId',data.id);
   const url=new URL('customer.html',location.href);
   // جزء عشوائي بالرابط نفسه + تشفير كامل، فكل رابط يختلف عن القبله
-  url.search='?v=5&r='+Math.random().toString(16).slice(2,10);
+  url.search='?v=6&r='+Math.random().toString(16).slice(2,10);
   url.hash='x='+await encryptData(data);
   document.getElementById('customerLink').value=url.href;
   document.getElementById('openCustomer').href=url.href;

@@ -172,7 +172,7 @@ async function isStopped(id){
   return false;
 }
 
-function startCodeTimer(data,codeEl,fillEl,secsEl,statusEl,remainEl){
+function startCodeTimer(data,codeEl,fillEl,secsEl,statusEl,remainEl,credEl){
   // حتى الروابط القديمة اللي بيها الرابط كامل بمكان الكود تشتغل
   const secret=cleanCode(data.s)||data.s;
   let stopped=false;
@@ -182,6 +182,7 @@ function startCodeTimer(data,codeEl,fillEl,secsEl,statusEl,remainEl){
     if(fillEl) fillEl.style.width='0%';
     if(secsEl) secsEl.textContent='0';
     if(remainEl) remainEl.textContent='';
+    if(credEl) credEl.style.display='none';
     if(statusEl){ statusEl.textContent=text; statusEl.style.display='block'; }
   }
   async function tick(){
